@@ -1,28 +1,51 @@
 # Prodromal Neuro-Transcriptomics: Early Blood-Based Biomarker Discovery
 
-An exploratory bioinformatics and statistical modeling project investigating whether peripheral blood gene expression (mRNA) reveals early, pre-symptomatic biological stress signals in Mild Cognitive Impairment (MCI) prior to overt neurodegeneration.
+A rigorous bioinformatics and statistical modeling project investigating whether peripheral blood gene expression (mRNA) reveals early, pre-symptomatic biological stress signals in Mild Cognitive Impairment (MCI) prior to overt neurodegeneration.
 
-## Project Overview & Methodology
+## Key Results & Findings (`GSE63060`, $N = 184$: 80 `MCI`, 104 `CTL`)
 
-Rather than relying purely on black-box machine learning, this project combines **causal inference**, **systematic noise baselines**, and **Bayesian probabilistic modeling** to separate true prodromal disease signals from confounding noise (age, sex, and technical batch effects):
+Rather than relying purely on black-box machine learning, this project combines **causal inference**, **leak-free noise baselines**, **pathway-anchored differential expression**, and **Bayesian probabilistic modeling** to separate true prodromal disease signals from confounding noise (`age`, `sex`, and BeadChip `batch_slide` effects):
 
 1. **Phase 1: Exploratory Data Analysis & Causal Mapping (`01_eda_and_causal_dag.ipynb`)**
-   - Acquisition of public blood transcriptomics data from NCBI GEO (Primary cohort: **GSE63060**, AddNeuroMed).
-   - Construction of a Directed Acyclic Graph (DAG) using `DoWhy` to explicitly map confounders and batch effects before modeling.
-   - Principal Component Analysis (PCA) to inspect technical and demographic clustering.
+   - Acquired and processed public peripheral blood transcriptomics data from NCBI GEO (**GSE63060**, AddNeuroMed; 21,696 transcripts across 184 participants).
+   - Constructed a Directed Acyclic Graph (DAG) using `DoWhy` and performed Principal Component Analysis (PCA), identifying BeadChip slide (`batch_slide`) and patient `age` as primary technical/demographic confounders requiring explicit adjustment.
 
 2. **Phase 2: Noise & Confounder Baselines (`02_noise_baselines.ipynb`)**
-   - Establishing quantitative benchmarks that any true biomarker panel must outperform:
-     - *Random Gene Baseline:* Classification performance using randomly sampled gene sets.
-     - *Demographic Confounder Baseline:* Classification using only clinical metadata (age, sex).
-     - *Technical Batch Baseline:* Evaluating whether technical/study variables can be predicted from expression data pre- and post-normalization.
+   - Established strict, leak-free Stratified 5-Fold Cross-Validation benchmarks:
+     - *Demographic Confounder Baseline (`Age + Sex`):* **0.581 Out-of-Fold ROC-AUC** (clinical floor).
+     - *Random Gene Baselines:* Quantified chance transcriptomic performance prior to biological feature selection.
 
 3. **Phase 3: Differential Expression & Biological Pathways (`03_differential_expression_and_pathways.ipynb`)**
-   - Confounder-adjusted linear modeling across ~20,000 transcripts (Control vs. MCI) with Benjamini-Hochberg FDR correction.
-   - Functional enrichment (`gseapy`) targeting four key prodromal mechanisms: *neuroinflammation*, *mitochondrial dysfunction/oxidative stress*, *proteostasis*, and *RNA splicing dysregulation*.
+   - Covariate-adjusted ordinary least squares (OLS) modeling (`~ target_mci + age + sex_male + batch_slide`) across 21,696 transcripts identified **4,241 FDR-significant genes** ($\text{FDR} < 0.05$).
+   - Functional enrichment (`gseapy` with KEGG and GO Biological Process) revealed highly coordinated downregulation of two core cellular axes in `MCI` blood: **mitochondrial oxidative phosphorylation (OXPHOS)** and **ribosomal translation machinery**.
 
-4. **Phase 4: Bayesian Biomarker Panel (`04_bayesian_biomarker_model.ipynb`)**
-   - Bayesian logistic regression (`PyMC` / `Bambi`) on the top candidate gene signature to quantify full posterior uncertainty on small sample sizes ($N \approx 300$) and compare directly against Phase 2 baselines.
+4. **Phase 4: Bayesian Biomarker Panel & Permutation Validation (`04_bayesian_biomarker_model.ipynb`)**
+   - Constructed a compact, biologically anchored **12-gene panel** spanning mitochondrial bioenergetics (`NDUFA1`, `COX17`, `ATP5F1`, `ATP6V1E1`, `NDUFB6`, `UQCRH`) and ribosomal translation (`RPL36AL`, `RPS25`, `MRPL51`, `MRPL33`, `RPS27A`, `MRPS18C`).
+   - Evaluated out-of-sample discrimination using leak-free Stratified 5-Fold CV with strictly in-fold `batch_slide` residualization:
+     - **12-Gene Pathway Panel Alone:** **0.799 Out-of-Fold ROC-AUC**
+     - **12-Gene Panel + Clinical (`Age + Sex`):** **0.807 Out-of-Fold ROC-AUC**
+     - **Size-Matched Null Test (200 Random 12-Gene Panels):** Mean **0.656 ± 0.060 ROC-AUC** (95th percentile = **0.739**; **empirical $p = 0.0050$**).
+   - Hamiltonian Monte Carlo sampling (`PyMC`, 4 chains, $\hat{R} = 1.0$) confirmed clean parameter convergence and demonstrated that while co-regulated subunits share multivariable collinearity when modeled jointly, predictive power resides robustly in the combined pathway-level signature.
+
+---
+
+## Summary of Validation Benchmarks
+
+| Model / Feature Set | Validation Strategy | Out-of-Fold ROC-AUC |
+| :--- | :--- | :---: |
+| Clinical Demographics (`Age + Sex`) | Stratified 5-Fold CV | `0.581` |
+| Size-Matched Null (200 Random 12-Gene Panels) | Stratified 5-Fold CV + In-Fold Slide Adj. | `0.656 ± 0.060` |
+| **12-Gene Pathway-Anchored Panel** | Stratified 5-Fold CV + In-Fold Slide Adj. | **`0.799`** |
+| **12-Gene Panel + Clinical (`Age + Sex`)** | Stratified 5-Fold CV + In-Fold Slide Adj. | **`0.807`** |
+
+---
+
+## Methodological Scope & Next Steps
+
+* **Supported Conclusion:** Peripheral blood expression of mitochondrial respiration and ribosomal translation genes exhibits a statistically robust, batch- and covariate-adjusted association with prodromal Alzheimer's disease (`MCI`) in `GSE63060`.
+* **Limitations & Future Work:** Because candidate pathways were prioritized on `GSE63060` prior to cross-validated panel evaluation, external validation on an independent cohort (e.g., `GSE63061`), deconvolution of leukocyte cell-type proportions, and specificity testing against non-AD neurodegenerative controls are necessary before clinical translation.
+
+---
 
 ## Repository Structure
 
@@ -41,7 +64,7 @@ prodromal-neurodegen-biomarkers/
 ├── src/
 │   └── utils.py              # Reusable data loading, preprocessing, and plotting helpers
 ├── environment.yml           # Conda environment specification
-└── README.md                 # Project overview & setup guide
+└── README.md                 # Project overview, validation benchmarks & setup guide
 ```
 
 ## Environment Setup
