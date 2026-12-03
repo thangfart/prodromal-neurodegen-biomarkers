@@ -1,0 +1,142 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage{fontspec}
+\usepackage[english, bidi=basic, provide=*]{babel}
+\babelprovide[import, onchar=ids fonts]{english}
+\babelfont{rm}{Noto Sans}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\definecolor{primary}{HTML}{1B365D}
+\definecolor{accent}{HTML}{2B6CB0}
+\definecolor{muted}{HTML}{4A5568}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=accent,
+    urlcolor=accent,
+    pdftitle={Project Description: Prodromal Neuro-Transcriptomics}
+}
+
+\title{\textcolor{primary}{\textbf{Project Description: Early Detection of Prodromal Neurodegeneration via Blood Transcriptomics}}\\[0.3em]
+\large\textcolor{muted}{Causal Noise Baselines, Mechanistic Gene Discovery, and Bayesian Biomarker Modeling}}
+\author{Bioinformatics Research \& Development Project (Python Pipeline)}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Executive Summary and Objective}
+This project investigates whether systemic changes in gene expression (mRNA) within peripheral blood cells can serve as early, non-invasive biomarkers for neurodegenerative disease during the prodromal stage (such as Mild Cognitive Impairment, MCI), prior to widespread and irreversible neuronal cell death.
+
+Rather than jumping directly to a standalone predictive classifier, this project establishes a rigorous scientific foundation in \textbf{Python} built around structural causal mapping (DAGs), quantitative \textbf{noise baselines} (benchmarking against random chance, aging, and technical batch effects), biological pathway enrichment, and \textbf{Bayesian biomarker modeling}. The final deliverable is a compact, probabilistically validated panel of 5--15 genes with demonstrated explanatory power beyond normal aging and technical background noise.
+
+\section{Scientific Motivation and Research Gap}
+Modern diagnostics for neurodegenerative disorders such as Alzheimer's and Parkinson's disease have advanced significantly through fluid biomarkers like phosphorylated tau (p-tau217) and Neurofilament Light Chain (NfL). However, these established markers face a critical biological limitation:
+
+\begin{itemize}
+    \item \textbf{Measuring structural damage rather than cellular stress:} NfL is a structural scaffolding protein derived from neuronal axons. Its elevation in blood indicates that neurons are \textit{already} degenerating. By this stage, the therapeutic window for preventive intervention has narrowed substantially.
+    \item \textbf{The unanswered question:} The field still lacks validated, accessible biomarkers capable of capturing the early, ``silent'' molecular stress responses in the prodromal phase, while neurons are functionally stressed yet still viable.
+    \item \textbf{The challenge of confounding noise and pseudo-signals:} Previous blood transcriptomic studies have frequently yielded inconsistent gene signatures because subtle brain-derived signals are easily masked by biological confounders (age, sex, and comorbidities such as type 2 diabetes) as well as technical batch effects across hospitals and sequencing platforms. Without explicit noise baselines, machine learning models risk learning signatures of aging or sample handling rather than true disease biology.
+\end{itemize}
+
+\section{Biological Foundation and Target Mechanisms}
+Although the central nervous system is separated from systemic circulation by the blood-brain barrier (BBB), continuous biochemical crosstalk occurs between the brain and the peripheral immune system. During early neurodegeneration, BBB integrity becomes subtly compromised, and resident brain immune cells (microglia) release pro-inflammatory signaling molecules (cytokines) into the bloodstream. Circulating white blood cells (leukocytes / PBMCs) detect these distress signals and alter their transcriptional state (mRNA) in response.
+
+This project specifically targets four primary biological mechanisms hypothesized to react early in the disease cascade:
+
+\begin{enumerate}
+    \item \textbf{Neuroinflammation and Immune Activation (The ``Fire Alarm''):} Activation of the innate immune system and complement cascade (including pathways involving \textit{TREM2}, \textit{IL-1$\beta$}, and \textit{TNF}), reflecting a chronic systemic state of alert.
+    \item \textbf{Mitochondrial Dysfunction and Oxidative Stress (``Cellular Power Failure''):} Neurons require immense amounts of energy. Early in neurodegeneration, cellular energy production falters (ATP synthesis along the electron transport chain, e.g., the \textit{NDUF} gene family), while reactive oxygen species (ROS) accumulate. Cells respond by upregulating antioxidant defense pathways (such as the \textit{NRF2} signaling axis).
+    \item \textbf{Impaired Proteostasis (``Accumulation of Protein Waste''):} Overload of the cellular folding and clearance machinery (autophagy, the ubiquitin-proteasome system, and heat-shock chaperones such as \textit{HSP70/HSP90}) as misfolded proteins begin to aggregate.
+    \item \textbf{Aberrant RNA Splicing (``Errors in the Blueprint''):} Early dysfunction in the spliceosome machinery (e.g., \textit{SRSF} proteins and RNA-binding factors), causing errors in how mature mRNA transcripts are assembled prior to detectable protein pathology.
+\end{enumerate}
+
+\section{Methodological Motivation: Why Causal Inference and Bayesian Statistics?}
+Standard bioinformatics pipelines rely almost exclusively on correlation-based machine learning and classical frequentist statistics ($p$-values and point estimates). While useful as initial screening tools, these paradigms suffer from major blind spots when applied to small, noisy clinical cohorts. Incorporating \textbf{Causal Inference} and \textbf{Bayesian Probability} directly addresses these limitations:
+
+\subsection{Why Causal Inference? (Beyond Mere Correlation)}
+Standard algorithms optimize for statistical association without distinguishing what drives what. In blood transcriptomics, this creates two severe pitfalls:
+\begin{itemize}
+    \item \textbf{Eliminating Confounding (The ``Backdoor'' Trap):} If MCI patients in a dataset are on average older than healthy controls, a standard classifier will achieve high accuracy simply by selecting aging-related genes. Drawing a structural causal diagram (DAG) forces us to explicitly map arrows such as $\text{Age} \rightarrow \text{Blood RNA}$ and $\text{Age} \rightarrow \text{MCI}$, mathematically identifying which ``backdoor paths'' must be blocked to isolate the true disease signal.
+    \item \textbf{Avoiding Collider Bias:} In traditional regression, analysts often throw every available clinical variable into the model ``just to be safe.'' Causal theory proves that conditioning on a \textit{collider} (a variable influenced by both disease status and gene expression, such as certain downstream medications or secondary symptoms) artificially induces false correlations that do not exist in reality. A causal DAG prevents us from corrupting the data through improper adjustment.
+\end{itemize}
+
+\subsection{Why Bayesian Modeling Instead of Purely Frequentist Methods?}
+Classical frequentist tests evaluate the probability of observing the data assuming no effect exists ($P(\text{Data} \mid H_0)$, yielding a $p$-value). For clinical biomarker discovery, the Bayesian paradigm offers three decisive advantages:
+\begin{itemize}
+    \item \textbf{Direct Probability of Disease:} Clinicians and researchers care about the probability of disease given a patient's blood profile, $P(\text{MCI} \mid \text{Blood RNA})$, rather than a binary $p < 0.05$ threshold.
+    \item \textbf{Honest Uncertainty in Small Cohorts ($p \gg n$):} With roughly $100\text{--}200$ patients and $20,000$ genes, frequentist models output rigid point estimates (e.g., ``Risk = 81\%'') that mask extreme variance. Bayesian models output full \textit{posterior probability distributions} (credible intervals), explicitly revealing when predictions are uncertain due to limited sample size.
+    \item \textbf{Incorporating Biological Domain Knowledge (Priors):} Frequentist methods treat all $20,000$ genes with complete amnesia, giving a random housekeeping gene the same initial plausibility as a known neuroinflammatory regulator. Bayesian \textit{priors} allow us to encode sparsity (assuming most genes have zero effect) and modest prior weight for mechanistically relevant pathways, preventing overfitting to random noise.
+\end{itemize}
+
+\section{Analytical Pipeline (4 Phases)}
+The dataset will consist of publicly available gene expression matrices (RNA-seq or Microarray from whole blood or PBMCs) retrieved from the NCBI Gene Expression Omnibus (GEO), containing clinically characterized cohorts of Healthy Controls (HC) and Mild Cognitive Impairment (MCI) subjects.
+
+The entire analytical workflow is implemented in \textbf{Python} to handle high-dimensional biological data ($p \gg n$):
+
+\subsection{Phase 1: Data Ingestion, Causal Mapping (DAG), and Quality Control}
+Raw expression counts or intensities are $\log_2$-transformed and normalized. Prior to statistical testing, a \textbf{Directed Acyclic Graph (DAG)} is constructed using \texttt{DoWhy}.
+\begin{itemize}
+    \item \textbf{Structural Causal Map:} Encodes our domain assumptions linking \textit{Age}, \textit{Sex}, \textit{Hospital/Batch}, \textit{Blood mRNA}, and \textit{MCI} to define the exact adjustment set required for downstream modeling.
+    \item \textbf{Visual Noise Inspection (PCA):} Principal Component Analysis (PCA) projects the $20,000$ genes into 2D space to visually verify whether sample clustering is driven by technical batch effects or biological group status.
+\end{itemize}
+
+\subsection{Phase 2: Construction of Quantitative Noise Baselines}
+To establish an objective benchmark that any candidate biomarker panel must beat, three control models are evaluated on the exact same patient cohort:
+\begin{enumerate}
+    \item \textbf{Random Chance Baseline (Permutation / Random Genes):} Classifiers trained on randomly sampled sets of 15 genes (or permuted diagnosis labels) to quantify the ceiling of false-positive performance achievable by pure luck in high dimensions.
+    \item \textbf{Biological Background Noise (Confounder-Only Baseline):} A model trained \textit{exclusively} on clinical metadata (Age and Sex) without any gene expression data, quantifying how much diagnostic status is explained solely by demographics.
+    \item \textbf{Technical Noise Baseline (Batch Detector):} A classifier trained on gene expression features to predict \textit{processing batch or study site} rather than disease status. Following batch correction, this detector's accuracy must drop toward random guessing ($\text{ROC-AUC} \approx 0.50$), verifying successful removal of technical artifacts.
+\end{enumerate}
+
+\subsection{Phase 3: Biological Discovery (DGE and Pathway Enrichment)}
+To isolate the disease signal from the confounders identified in Phase 1, a multiple linear regression model is fitted for each individual gene $i$:
+
+\begin{equation}
+    Y_{ij} = \beta_0 + \beta_1 \cdot \text{Status}_j + \beta_2 \cdot \text{Age}_j + \beta_3 \cdot \text{Sex}_j + \beta_4 \cdot \text{Batch}_j + \epsilon_{ij}
+\end{equation}
+
+where $Y_{ij}$ denotes the normalized expression of gene $i$ in subject $j$. Resulting $p$-values are adjusted for multiple hypothesis testing via \textbf{Benjamini-Hochberg False Discovery Rate (FDR)}. Subsequently, \textbf{Gene Set Enrichment Analysis (GSEA)} is performed using \texttt{gseapy} (against Gene Ontology and KEGG databases) to determine whether significant genes cluster within our four target mechanisms (neuroinflammation, mitochondrial dysfunction, proteostasis, or RNA splicing).
+
+\subsection{Phase 4: Bayesian Biomarker Panel Modeling}
+The top 5--15 most informative genes from Phase 3 are passed into a \textbf{Bayesian logistic regression model} implemented in \texttt{PyMC} / \texttt{Bambi}.
+\begin{itemize}
+    \item \textbf{Posterior Estimation:} Computes full posterior distributions and $95\%$ credible intervals for each gene's contribution to prodromal risk using regularizing priors.
+    \item \textbf{Benchmarking Against Baselines:} Cross-validated predictive performance (evaluated via ROC-AUC and Brier score) is compared directly against the Phase 2 noise baselines to prove genuine biological signal gain over aging and random noise.
+\end{itemize}
+
+\section{Repository Structure and Deliverables}
+The project is organized into a reproducible GitHub repository named \texttt{prodromal-neuro-biomarkers}:
+
+\begin{table}[h]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Path / Filename} & \textbf{Purpose and Contents} \\ \midrule
+\texttt{docs/project\_description.pdf} & Compiled scientific project description and analytical plan \\
+\texttt{data/raw/} & Unprocessed expression matrices and clinical metadata from NCBI GEO \\
+\texttt{data/processed/} & Cleaned, normalized, and batch-corrected feature tables \\
+\texttt{notebooks/01\_eda\_causal\_dag.ipynb} & Data ingestion, causal DAG (\texttt{DoWhy}), and PCA quality control \\
+\texttt{notebooks/02\_noise\_baselines.ipynb} & Construction and evaluation of the three quantitative noise baselines \\
+\texttt{notebooks/03\_dge\_gsea.ipynb} & Confounder-adjusted regression, Volcano plots, and GSEA enrichment \\
+\texttt{notebooks/04\_bayesian\_panel.ipynb} & Bayesian biomarker modeling (\texttt{PyMC}/\texttt{Bambi}) and baseline comparison \\
+\texttt{src/preprocessing.py} & Reusable Python modules for normalization, filtering, and plotting \\
+\texttt{requirements.txt} & Python environment dependencies (\texttt{pandas}, \texttt{dowhy}, \texttt{pymc}, \texttt{gseapy}) \\ \bottomrule
+\end{tabular}
+\caption{Overview of the repository structure and core project deliverables.}
+\end{table}
+
+\section{Future Extensions (Post-Baseline Roadmap)}
+Once Phases 1--4 are established as a validated baseline, the modular architecture supports several advanced research extensions:
+\begin{enumerate}
+    \item \textbf{Causal Effect Estimation (Driver vs. Passenger Genes):} Extending the Phase 1 DAG with formal causal inference (\textit{do-calculus} and propensity weighting in \texttt{DoWhy}) to investigate directionality—testing whether top candidate genes actively drive disease progression or represent secondary systemic responses.
+    \item \textbf{Hierarchical Bayesian Multi-Cohort Modeling:} Integrating independent blood transcriptomic cohorts across multiple clinical centers into a hierarchical Bayesian model that explicitly models between-study variance without discarding statistical power.
+    \item \textbf{Non-Linear Gene Interactions:} Training gradient-boosted decision trees (XGBoost coupled with SHAP explainability) to test whether synergistic interactions between mitochondrial and inflammatory genes outperform the additive Bayesian baseline.
+    \item \textbf{In-Silico Drug Repurposing:} Querying the validated 5--15 gene signature against perturbation databases (such as LINCS L1000 via \texttt{gseapy}) to identify existing approved compounds capable of reversing the prodromal transcriptional profile.
+\end{enumerate}
+
+\end{document}
